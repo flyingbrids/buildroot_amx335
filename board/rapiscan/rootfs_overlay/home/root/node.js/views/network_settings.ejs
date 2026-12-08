@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>update_network_settings</title>
+</head>
+<body>
+	<h1>Update Network Settings</h1>
+	<form method="POST" action="/network">
+		<pre>
+			IP address: 		<input type="text", name="ipAddress" value=<%=network.ipAddress%>> <br>
+			Subnet mask: 		<input type="text", name="subnetMask" value=<%=network.subnetMask%>> <br>
+			Default gateway: 	<input type="text", name="defaultGateway" value=<%=network.defaultGateway%>> <br>
+						<input type="submit" value="Save Settings">
+		</pre>
+	</form>
+
+</body>
+</html>

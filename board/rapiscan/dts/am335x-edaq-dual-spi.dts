@@ -1,0 +1,534 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Copyright (C) 2012 Texas Instruments Incorporated - https://www.ti.com/
+ */
+/dts-v1/;
+
+#include "am33xx.dtsi"
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/net/ti-dp83867.h>
+
+/ {
+	model = "Rapiscan AM335x EDAQ";
+	compatible = "rapiscan,am335x-edaq", "ti,am33xx";
+	
+    chosen {
+            stdout-path = &uart0;
+    };	
+    
+    cpus {
+		cpu@0 {
+			cpu0-supply = <&vdd1_reg>;
+		};
+	};
+
+    memory@80000000 {
+            device_type = "memory";
+            reg = <0x80000000 0x20000000>; /* 512 MB */
+    };
+        
+    vbat: fixedregulator0 {
+		compatible = "regulator-fixed";
+		regulator-name = "vbat";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		regulator-boot-on;
+	};
+
+	lis3_reg: fixedregulator1 {
+		compatible = "regulator-fixed";
+		regulator-name = "lis3_reg";
+		regulator-boot-on;
+	};
+	
+	vmmcsd_fixed: fixedregulator0 {
+		compatible = "regulator-fixed";
+		regulator-name = "vmmcsd_fixed";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+	};
+	
+	leds {
+		pinctrl-names = "default";
+		pinctrl-0 = <&user_leds_pin>;
+	
+		compatible = "gpio-leds";
+		status = "okay";
+	
+		led0 {
+			label = "green:heartbeat";
+			gpios = <&gpio1 21 GPIO_ACTIVE_HIGH>;
+			/*linux,default-trigger = "heartbeat";*/
+			default-state = "off";
+		};
+	
+		led1 {
+			label = "red:fault";
+			gpios = <&gpio1 22 GPIO_ACTIVE_HIGH>;
+			/*linux,default-trigger = "heartbeat";*/
+			default-state = "off";
+		};
+	
+		led2 {
+			label = "green:status";
+			gpios = <&gpio1 23 GPIO_ACTIVE_HIGH>;
+			/*linux,default-trigger = "heartbeat";*/
+			default-state = "off";
+		};
+	
+		led3 {
+			label = "red:warning";
+			gpios = <&gpio1 24 GPIO_ACTIVE_HIGH>;
+			/*linux,default-trigger = "heartbeat";*/
+			default-state = "off";
+		};
+	};
+
+    /* reserve 84kB DDR memory for parameter(4k), and ping(40k)/pong(40k) buffers */
+    /* PING 40kB: 0x9FFE B000 - 0x9FFF 5000 */
+    /* PONG 40KB: 0x9FFF 5000 - 0x9FFF F000 */
+    /* PARAMS 4KB:0x9FFF F000 - 0xA000 0000 */
+    reserved-memory {
+    	#address-cells = <1>;
+    	#size-cells = <1>;
+    	ranges;
+    	
+    	pruadc_reserved: pruadc_reserved@9ffc0000 {
+    		reg = <0x9ffeb000 0x00015000>;
+    		no-map;
+    		status = "okay";
+    	};
+    };
+    
+};
+
+&am33xx_pinmux {
+	debugss0_pins: debugss0_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x9d0, PIN_INPUT | MUX_MODE0) /* (C11) TMS.TMS */
+			AM33XX_IOPAD(0x9d4, PIN_INPUT | MUX_MODE0) /* (B11) TDI.TDI */
+			AM33XX_IOPAD(0x9d8, PIN_OUTPUT | MUX_MODE0) /* (A11) TDO.TDO */
+			AM33XX_IOPAD(0x9dc, PIN_INPUT | MUX_MODE0) /* (A12) TCK.TCK */
+			AM33XX_IOPAD(0x9e0, PIN_INPUT | MUX_MODE0) /* (B10) nTRST.nTRST */
+			AM33XX_IOPAD(0x9e4, PIN_INPUT | MUX_MODE0) /* (C14) EMU0.EMU0 */
+			AM33XX_IOPAD(0x9e8, PIN_INPUT | MUX_MODE0) /* (B14) EMU1.EMU1 */
+		>;
+	};
+
+	ecap0_pins: ecap0_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x964, PIN_INPUT | MUX_MODE0) /* (C18) eCAP0_in_PWM0_out.eCAP0_in_PWM0_out */
+		>;
+	};
+	
+	ehrpwm0_pins: ehrpwm0_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x820, PIN_OUTPUT | MUX_MODE4) /* (U10) gpmc_ad8.ehrpwm2A */
+			AM33XX_IOPAD(0x824, PIN_OUTPUT | MUX_MODE4) /* (T10) gpmc_ad9.ehrpwm2B */
+		>;
+	};
+
+
+
+	user_leds_pin: user_leds_pin {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x854, PIN_INPUT | MUX_MODE7) /* (V15) gpmc_a5.gpio1[21] */
+			AM33XX_IOPAD(0x858, PIN_INPUT | MUX_MODE7) /* (U15) gpmc_a6.gpio1[22] */
+			AM33XX_IOPAD(0x85c, PIN_INPUT | MUX_MODE7) /* (T15) gpmc_a7.gpio1[23] */
+			AM33XX_IOPAD(0x860, PIN_INPUT | MUX_MODE7) /* (V16) gpmc_a8.gpio1[24] */
+		>;
+	};
+	
+	i2c0_pins: i2c0_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x98c, PIN_INPUT | MUX_MODE0) /* (C16) I2C0_SCL.I2C0_SCL */
+			AM33XX_IOPAD(0x988, PIN_INPUT | MUX_MODE0) /* (C17) I2C0_SDA.I2C0_SDA */
+		>;
+	};
+	
+	
+	i2c2_pins: i2c2_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x97c, PIN_INPUT | MUX_MODE3) /* (D17) uart1_rtsn.I2C2_SCL */
+			AM33XX_IOPAD(0x978, PIN_INPUT | MUX_MODE3) /* (D18) uart1_ctsn.I2C2_SDA */
+		>;
+	};	
+	
+	mcasp0_pins: mcasp0_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x8d0, PIN_INPUT_PULLDOWN | MUX_MODE3) /* (V2) lcd_data12.mcasp0_aclkr */
+			AM33XX_IOPAD(0x8d4, PIN_INPUT_PULLDOWN | MUX_MODE3) /* (V3) lcd_data13.mcasp0_fsr */
+			AM33XX_IOPAD(0x8c8, PIN_INPUT_PULLDOWN | MUX_MODE3) /* (U3) lcd_data10.mcasp0_axr0 */
+			AM33XX_IOPAD(0x8d8, PIN_INPUT_PULLDOWN | MUX_MODE3) /* (V4) lcd_data14.mcasp0_axr1 */
+			AM33XX_IOPAD(0x8cc, PIN_INPUT_PULLDOWN | MUX_MODE4) /* (U4) lcd_data11.mcasp0_axr2 */
+			AM33XX_IOPAD(0x8dc, PIN_INPUT_PULLDOWN | MUX_MODE4) /* (T5) lcd_data15.mcasp0_axr3 */
+		>;
+	};
+
+	mdio_pins: mdio_pins {
+		pinctrl-single,pins = <
+			/* MDIO */
+			AM33XX_IOPAD(0x94c, PIN_OUTPUT | MUX_MODE0) /* (M18) mdio_clk.mdio_clk */
+			AM33XX_IOPAD(0x948, PIN_INPUT | MUX_MODE0) /* (M17) mdio_data.mdio_data */
+		>;
+	};
+
+	mmc0_pins: mmc0_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x900, PIN_INPUT_PULLUP | MUX_MODE0) /* (G17) mmc0_clk.mmc0_clk */
+			AM33XX_IOPAD(0x904, PIN_INPUT_PULLUP | MUX_MODE0) /* (G18) mmc0_cmd.mmc0_cmd */
+			AM33XX_IOPAD(0x8fc, PIN_INPUT_PULLUP | MUX_MODE0) /* (G16) mmc0_dat0.mmc0_dat0 */
+			AM33XX_IOPAD(0x8f8, PIN_INPUT_PULLUP | MUX_MODE0) /* (G15) mmc0_dat1.mmc0_dat1 */
+			AM33XX_IOPAD(0x8f4, PIN_INPUT_PULLUP | MUX_MODE0) /* (F18) mmc0_dat2.mmc0_dat2 */
+			AM33XX_IOPAD(0x8f0, PIN_INPUT_PULLUP | MUX_MODE0) /* (F17) mmc0_dat3.mmc0_dat3 */
+			AM33XX_IOPAD(0x960, PIN_INPUT | MUX_MODE7) /* (C15) spi0_cs1.mmc0_sdcd gpio0_6*/
+		>;
+	};
+
+	emmc_pins: emmc_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x880, PIN_INPUT_PULLUP | MUX_MODE2) /* (U9) gpmc_csn1.mmc1_clk */
+			AM33XX_IOPAD(0x884, PIN_INPUT_PULLUP | MUX_MODE2) /* (V9) gpmc_csn2.mmc1_cmd */
+			AM33XX_IOPAD(0x800, PIN_INPUT_PULLUP | MUX_MODE1) /* (U7) gpmc_ad0.mmc1_dat0 */
+			AM33XX_IOPAD(0x804, PIN_INPUT_PULLUP | MUX_MODE1) /* (V7) gpmc_ad1.mmc1_dat1 */
+			AM33XX_IOPAD(0x808, PIN_INPUT_PULLUP | MUX_MODE1) /* (R8) gpmc_ad2.mmc1_dat2 */
+			AM33XX_IOPAD(0x80c, PIN_INPUT_PULLUP | MUX_MODE1) /* (T8) gpmc_ad3.mmc1_dat3 */
+			AM33XX_IOPAD(0x810, PIN_INPUT_PULLUP | MUX_MODE1) /* (U8) gpmc_ad4.mmc1_dat4 */
+			AM33XX_IOPAD(0x814, PIN_INPUT_PULLUP | MUX_MODE1) /* (V8) gpmc_ad5.mmc1_dat5 */
+			AM33XX_IOPAD(0x818, PIN_INPUT_PULLUP | MUX_MODE1) /* (R9) gpmc_ad6.mmc1_dat6 */
+			AM33XX_IOPAD(0x81c, PIN_INPUT_PULLUP | MUX_MODE1) /* (T9) gpmc_ad7.mmc1_dat7 */
+		>;
+	};
+
+	pru1_pins: pru1_pins {
+		pinctrl-single,pins = <
+            AM33XX_IOPAD(0x8e8, PIN_OUTPUT | MUX_MODE5) /* (V5) lcd_pclk.pr1_pru1_pru_r30[10] */
+            AM33XX_IOPAD(0x8ec, PIN_OUTPUT | MUX_MODE5) /* (R6) lcd_ac_bias_en.pr1_pru1_pru_r30[11] */
+            AM33XX_IOPAD(0x8a0, PIN_INPUT | MUX_MODE6) /* (R1) lcd_data0.pr1_pru1_pru_r31[0] */
+            AM33XX_IOPAD(0x8a4, PIN_INPUT | MUX_MODE6) /* (R2) lcd_data1.pr1_pru1_pru_r31[1] */
+            AM33XX_IOPAD(0x8a8, PIN_INPUT | MUX_MODE6) /* (R3) lcd_data2.pr1_pru1_pru_r31[2] */
+            AM33XX_IOPAD(0x8ac, PIN_INPUT | MUX_MODE6) /* (R4) lcd_data3.pr1_pru1_pru_r31[3] */
+            AM33XX_IOPAD(0x8b0, PIN_INPUT | MUX_MODE6) /* (T1) lcd_data4.pr1_pru1_pru_r31[4] */
+            AM33XX_IOPAD(0x8b4, PIN_INPUT | MUX_MODE6) /* (T2) lcd_data5.pr1_pru1_pru_r31[5] */
+            AM33XX_IOPAD(0x8b8, PIN_INPUT | MUX_MODE6) /* (T3) lcd_data6.pr1_pru1_pru_r31[6] */
+            AM33XX_IOPAD(0x8bc, PIN_INPUT | MUX_MODE6) /* (T4) lcd_data7.pr1_pru1_pru_r31[7] */
+            AM33XX_IOPAD(0x8e0, PIN_INPUT | MUX_MODE6) /* (U5) lcd_vsync.pr1_pru1_pru_r31[8] */
+            AM33XX_IOPAD(0x8e4, PIN_INPUT | MUX_MODE6) /* (R5) lcd_hsync.pr1_pru1_pru_r31[9] */
+		>;
+	};
+
+	cpsw_pins: cpsw_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x914, PIN_OUTPUT | MUX_MODE2) /* (J16) gmii1_txen.rgmii1_tctl */
+			AM33XX_IOPAD(0x918, PIN_INPUT | MUX_MODE2) /* (J17) gmii1_rxdv.rgmii1_rctl */
+			AM33XX_IOPAD(0x92c, PIN_OUTPUT | MUX_MODE2) /* (K18) gmii1_txclk.rgmii1_tclk */
+			AM33XX_IOPAD(0x930, PIN_INPUT | MUX_MODE2) /* (L18) gmii1_rxclk.rgmii1_rclk */
+			AM33XX_IOPAD(0x928, PIN_OUTPUT | MUX_MODE2) /* (K17) gmii1_txd0.rgmii1_td0 */
+			AM33XX_IOPAD(0x924, PIN_OUTPUT | MUX_MODE2) /* (K16) gmii1_txd1.rgmii1_td1 */
+			AM33XX_IOPAD(0x920, PIN_OUTPUT | MUX_MODE2) /* (K15) gmii1_txd2.rgmii1_td2 */
+			AM33XX_IOPAD(0x91c, PIN_OUTPUT | MUX_MODE2) /* (J18) gmii1_txd3.rgmii1_td3 */
+			AM33XX_IOPAD(0x940, PIN_INPUT | MUX_MODE2) /* (M16) gmii1_rxd0.rgmii1_rd0 */
+			AM33XX_IOPAD(0x93c, PIN_INPUT | MUX_MODE2) /* (L15) gmii1_rxd1.rgmii1_rd1 */
+			AM33XX_IOPAD(0x938, PIN_INPUT | MUX_MODE2) /* (L16) gmii1_rxd2.rgmii1_rd2 */
+			AM33XX_IOPAD(0x934, PIN_INPUT | MUX_MODE2) /* (L17) gmii1_rxd3.rgmii1_rd3 */
+		>;
+	};
+	
+	rtc_pins: rtc_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x9f8, PIN_INPUT | MUX_MODE0) /* (B5) RTC_PORz.RTC_PORz */
+			AM33XX_IOPAD(0xa00, PIN_OUTPUT | MUX_MODE0) /* (C5) EXT_WAKEUP.EXT_WAKEUP */
+			AM33XX_IOPAD(0x9fc, PIN_INPUT | MUX_MODE0) /* (C6) PMIC_POWER_EN.PMIC_POWER_EN */
+			AM33XX_IOPAD(0xa04, PIN_INPUT | MUX_MODE0) /* (B4) ENZ_KALDO_1P8V.ENZ_KALDO_1P8V */
+		>;
+	};
+
+	spi0_pins: spi0_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x950, PIN_INPUT | MUX_MODE0) /* (A17) spi0_sclk.spi0_sclk */
+			AM33XX_IOPAD(0x954, PIN_INPUT | MUX_MODE0) /* (B17) spi0_d0.spi0_d0 */
+			AM33XX_IOPAD(0x958, PIN_OUTPUT | MUX_MODE0) /* (B16) spi0_d1.spi0_d1 */
+			AM33XX_IOPAD(0x95c, PIN_OUTPUT_PULLUP | MUX_MODE0) /* (A16) spi0_cs0.spi0_cs0 */
+		>;
+	};
+
+	spi1_pins: spi1_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x990, PIN_INPUT | MUX_MODE3) /* (A13) mcasp0_aclkx.spi1_sclk */
+			AM33XX_IOPAD(0x994, PIN_INPUT | MUX_MODE3) /* (B13) mcasp0_fsx.spi1_d0 */
+			AM33XX_IOPAD(0x998, PIN_INPUT | MUX_MODE3) /* (D12) mcasp0_axr0.spi1_d1 */
+			AM33XX_IOPAD(0x99c, PIN_INPUT | MUX_MODE3) /* (C12) mcasp0_ahclkr.spi1_cs0 */
+		>;
+	};
+
+
+	timer6_pins: timer6_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x898, PIN_INPUT | MUX_MODE2) /* (U6) gpmc_wen.timer6 */
+		>;
+	};
+
+	timer5_pins: timer5_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x89c, PIN_INPUT | MUX_MODE2) /* (T6) gpmc_be0n_cle.timer5 */
+		>;
+	};
+
+	uart0_pins: uart0_pins {
+		pinctrl-single,pins = <
+			AM33XX_PADCONF(AM335X_PIN_UART0_RXD, PIN_INPUT_PULLUP, MUX_MODE0)
+			AM33XX_PADCONF(AM335X_PIN_UART0_TXD, PIN_OUTPUT_PULLDOWN, MUX_MODE0) 
+		>;
+	};
+	
+	uart1_pins: uart1_pins {
+		pinctrl-single,pins = <
+			AM33XX_PADCONF(AM335X_PIN_UART1_CTSN, PIN_INPUT, MUX_MODE0)
+			AM33XX_PADCONF(AM335X_PIN_UART1_RTSN, PIN_OUTPUT_PULLDOWN, MUX_MODE0)
+			AM33XX_PADCONF(AM335X_PIN_UART1_RXD, PIN_INPUT_PULLUP, MUX_MODE0)
+			AM33XX_PADCONF(AM335X_PIN_UART1_TXD, PIN_OUTPUT_PULLDOWN, MUX_MODE0)
+		>;
+	};
+	
+	uart5_pins: uart5_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0x8c4, PIN_INPUT | MUX_MODE4) /* (U2) lcd_data9.uart5_rxd */
+			AM33XX_IOPAD(0x8c0, PIN_OUTPUT | MUX_MODE4) /* (U1) lcd_data8.uart5_txd */
+		>;
+	};	
+	
+	
+	usb0_pins: usb0_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0xa1c, PIN_OUTPUT | MUX_MODE0) /* (F16) USB0_DRVVBUS.USB0_DRVVBUS */
+		>;
+	};
+	
+	usb1_pins: usb1_pins {
+		pinctrl-single,pins = <
+			AM33XX_IOPAD(0xa34, PIN_OUTPUT | MUX_MODE0) /* (F15) USB1_DRVVBUS.USB1_DRVVBUS */
+		>;
+	};
+};
+
+&uart0 {
+    pinctrl-names = "default";
+    pinctrl-0 = <&uart0_pins>;
+
+    status = "okay";
+};
+
+&mmc1 {
+    status = "okay";
+    bus-width = <0x4>;
+    pinctrl-names = "default";
+    pinctrl-0 = <&mmc0_pins>;
+    vmmc-supply = <&vmmcsd_fixed>;
+    cd-gpios = <&gpio0 6 GPIO_ACTIVE_LOW>;
+};
+
+&mmc2 {
+	vmmc-supply = <&vmmcsd_fixed>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&emmc_pins>;
+	bus-width = <8>;
+	status = "okay";
+	non-removable;
+};
+
+&mac_sw {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cpsw_pins>;
+	status = "okay";
+};
+
+&davinci_mdio_sw {
+	pinctrl-names = "default";
+	pinctrl-0 = <&mdio_pins>;
+	status = "okay";
+	ethphy0: ethernet-phy@0 {
+		reg = <0>;
+		ti,rx-internal-delay = <DP83867_RGMIIDCTL_1_25_NS>;
+		ti,tx-internal-delay = <DP83867_RGMIIDCTL_1_75_NS>;
+		ti,fifo-depth = <DP83867_PHYCR_FIFO_DEPTH_4_B_NIB>;
+		ti,min-output-impedance;
+		ti,dp83867-rxctrl-strap-quirk;
+
+	};
+};
+
+&cpsw_port1 {
+	phy-handle = <&ethphy0>;
+	phy-mode = "rgmii-id";
+	status = "okay";
+};
+
+&cpsw_port2 {
+	 status = "disabled";
+};
+
+&i2c0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c0_pins>;
+
+	status = "okay";
+	clock-frequency = <400000>;
+
+
+
+};
+
+&i2c2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c2_pins>;
+
+	status = "okay";
+	clock-frequency = <100000>;
+	
+ 
+	tps: tps@2d {
+		reg = <0x2d>;
+	};
+};
+
+&spi0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&spi0_pins>;
+	status = "okay";
+	
+	/delete-property/ dmas;
+	/delete-property/ dma-names;
+
+	spidev@0 {
+		compatible = "rohm,dh2228fv";
+		reg = <0>;
+		
+		spi-max-frequency = <5000000>;		
+		status = "okay";		
+	};
+};
+
+&spi1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&spi1_pins>;
+	status = "okay";
+
+	/delete-property/ dmas;
+	/delete-property/ dma-names;
+
+	spidev@0 {
+		compatible = "rohm,dh2228fv";
+		reg = <0>;
+
+		spi-max-frequency = <5000000>;
+		status = "okay";
+	};
+};
+
+&pruss_tm {
+
+	pinctrl-names = "default";
+	pinctrl-0 = <&pru1_pins>;
+	
+	status = "okay";
+
+};
+
+&tscadc {
+	status = "okay";
+	adc {
+		ti,adc-channels = <0 1 2 3 4 5 6 7>;
+	};
+};
+ 
+
+&tps {
+	vcc1-supply = <&vbat>;
+	vcc2-supply = <&vbat>;
+	vcc3-supply = <&vbat>;
+	vcc4-supply = <&vbat>;
+	vcc5-supply = <&vbat>;
+	vcc6-supply = <&vbat>;
+	vcc7-supply = <&vbat>;
+	vccio-supply = <&vbat>;
+
+	regulators {
+		vrtc_reg: regulator@0 {
+			regulator-always-on;
+		};
+
+		vio_reg: regulator@1 {
+			regulator-always-on;
+		};
+
+		vdd1_reg: regulator@2 {
+			/* VDD_MPU voltage limits 0.95V - 1.26V with +/-4% tolerance */
+			regulator-name = "vdd_mpu";
+			regulator-min-microvolt = <912500>;
+			regulator-max-microvolt = <1312500>;
+			regulator-boot-on;
+			regulator-always-on;
+		};
+
+		vdd2_reg: regulator@3 {
+			/* VDD_CORE voltage limits 0.95V - 1.1V with +/-4% tolerance */
+			regulator-name = "vdd_core";
+			regulator-min-microvolt = <912500>;
+			regulator-max-microvolt = <1150000>;
+			regulator-boot-on;
+			regulator-always-on;
+		};
+
+		vdd3_reg: regulator@4 {
+			regulator-always-on;
+		};
+
+		vdig1_reg: regulator@5 {
+			regulator-always-on;
+		};
+
+		vdig2_reg: regulator@6 {
+			regulator-always-on;
+		};
+
+		vpll_reg: regulator@7 {
+			regulator-always-on;
+		};
+
+		vdac_reg: regulator@8 {
+			regulator-always-on;
+		};
+
+		vaux1_reg: regulator@9 {
+			regulator-always-on;
+		};
+
+		vaux2_reg: regulator@10 {
+			regulator-always-on;
+		};
+
+		vaux33_reg: regulator@11 {
+			regulator-always-on;
+		};
+
+		vmmc_reg: regulator@12 {
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <3300000>;
+			regulator-always-on;
+		};
+	};
+}; 
+
+
+
+
+
+
+
+
+
+
+
+
+
+

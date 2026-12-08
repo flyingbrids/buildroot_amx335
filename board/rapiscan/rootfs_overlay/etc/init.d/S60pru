@@ -1,0 +1,44 @@
+#!/bin/sh
+set -e
+
+PRU0="/sys/class/remoteproc/remoteproc1"
+PRU1="/sys/class/remoteproc/remoteproc2"
+
+start_pru() {
+    NODE="$1"
+    FW="$2"
+
+    if [ -d "$NODE" ]; then
+        if grep -q "running" "$NODE/state" 2>/dev/null; then
+            echo "stop" > "$NODE/state" || true
+        fi
+        echo "$FW" > "$NODE/firmware"
+        echo "start" > "$NODE/state"
+    else
+        echo "Warning: $NODE not found in sysfs"
+    fi
+}
+
+case "$1" in
+  start)
+    printf "Starting PRU firmware: "
+    start_pru "$PRU0" "am335x-pru0-fw"
+    start_pru "$PRU1" "am335x-pru1-fw"
+    echo "OK"
+    ;;
+  stop)
+    printf "Stopping PRU firmware: "
+    [ -d "$PRU0" ] && echo "stop" > "$PRU0/state" 2>/dev/null || true
+    [ -d "$PRU1" ] && echo "stop" > "$PRU1/state" 2>/dev/null || true
+    echo "OK"
+    ;;
+  restart|reload)
+    "$0" stop
+    sleep 1
+    "$0" start
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart}"
+    exit 1
+    ;;
+esac
