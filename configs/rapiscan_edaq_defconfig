@@ -18,7 +18,6 @@ BR2_GLOBAL_PATCH_DIR="board/rapiscan/patches"
 BR2_DOWNLOAD_FORCE_CHECK_HASHES=y
 BR2_TARGET_GENERIC_HOSTNAME="rapiscan_edaq_buildroot"
 BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_MDEV=y
-BR2_TARGET_GENERIC_ROOT_PASSWD="edaq"
 BR2_ROOTFS_OVERLAY="board/rapiscan/rootfs_overlay"
 BR2_ROOTFS_POST_BUILD_SCRIPT="board/rapiscan/post-build.sh"
 BR2_ROOTFS_POST_IMAGE_SCRIPT="support/scripts/genimage.sh"

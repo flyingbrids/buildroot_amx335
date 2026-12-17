@@ -1,0 +1,51 @@
+#!/bin/sh
+#
+# Sync static IPv4 settings from /etc/systemd/network/10-eth.network
+# into /etc/network/interfaces before BusyBox S40network runs ifup -a.
+#
+
+set -eu
+
+CFG_FILE="/etc/systemd/network/10-eth.network"
+IFACES_FILE="/etc/network/interfaces"
+
+sync_interfaces() {
+    [ -f "${CFG_FILE}" ] || return 0
+
+    addr=$(awk -F= '/^[[:space:]]*Address[[:space:]]*=/{gsub(/[[:space:]\r]/,"",$2); print $2; exit}' "${CFG_FILE}")
+    mask=$(awk -F= '/^[[:space:]]*Netmask[[:space:]]*=/{gsub(/[[:space:]\r]/,"",$2); print $2; exit}' "${CFG_FILE}")
+    gw=$(awk -F= '/^[[:space:]]*Gateway[[:space:]]*=/{gsub(/[[:space:]\r]/,"",$2); print $2; exit}' "${CFG_FILE}")
+
+    addr="${addr:-192.168.0.5}"
+    mask="${mask:-255.255.255.0}"
+    gw="${gw:-192.168.0.1}"
+
+    tmp="${IFACES_FILE}.tmp"
+    cat > "${tmp}" <<EOF
+auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet static
+	address ${addr}
+	netmask ${mask}
+	gateway ${gw}
+	pre-up /etc/network/nfs_check
+	wait_delay 15
+EOF
+    mv "${tmp}" "${IFACES_FILE}"
+}
+
+case "${1:-start}" in
+    start|restart|reload|sync)
+        printf "Syncing network configuration: "
+        sync_interfaces
+        echo "OK"
+        ;;
+    stop)
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|sync}"
+        exit 1
+        ;;
+esac
